@@ -1,6 +1,6 @@
 // Kneaded Therapy kitten companion.
-// An orange kitten that follows the visitor's cursor/finger around the page and,
-// when things go quiet, licks its paws or plays with a ball of yarn.
+// An orange kitten that sits on the right edge, slides up/down as the visitor scrolls
+// (mouse wheel or finger), and, when things go quiet, licks its paws or plays with a ball of yarn.
 // Self-contained: injects its own CSS + SVG. Never blocks clicks (pointer-events: none).
 
 (function () {
@@ -13,7 +13,8 @@
   var CSS = '' +
     '.kt-kitten{position:fixed;left:0;top:0;width:' + SIZE + 'px;height:' + SIZE + 'px;z-index:40;pointer-events:none;will-change:transform}' +
     '.kt-kitten svg{width:100%;height:100%;overflow:visible;display:block}' +
-    '.kt-kitten.flip svg{transform:scaleX(-1)}' +
+    '.kt-kitten.kt-state-walk.dir-down svg{transform:rotate(90deg)}' +
+    '.kt-kitten.kt-state-walk.dir-up svg{transform:rotate(-90deg)}' +
     '.kt-kitten .k-walk,.kt-kitten .k-sit,.kt-kitten .k-lickpaw,.kt-kitten .k-yarn{display:none}' +
     '.kt-state-walk .k-walk{display:block}' +
     '.kt-state-sit .k-sit,.kt-state-lick .k-sit,.kt-state-yarn .k-sit{display:block}' +
@@ -112,7 +113,7 @@
     var vh = function () { return window.innerHeight; };
     var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
 
-    var home = function () { return { x: vw() - SIZE - 14, y: vh() - SIZE - 10 }; };
+    var home = function () { return { x: vw() - SIZE - 6, y: 80 }; };
     var pos = home();
     var target = home();
     var state = 'sit';
@@ -122,7 +123,7 @@
 
     function setState(s) {
       state = s;
-      el.className = 'kt-kitten kt-state-' + s + (el.classList.contains('flip') ? ' flip' : '');
+      el.className = 'kt-kitten kt-state-' + s + (el.classList.contains('dir-down') ? ' dir-down' : '') + (el.classList.contains('dir-up') ? ' dir-up' : '');
     }
     function draw() {
       el.style.transform = 'translate(' + Math.round(pos.x) + 'px,' + Math.round(pos.y) + 'px)';
@@ -146,30 +147,36 @@
       }, 2800);
     }
 
+    // The kitten lives on the right edge and slides up/down with the page scroll.
+    function scrollTargetY() {
+      var doc = document.documentElement;
+      var max = Math.max(1, doc.scrollHeight - vh());
+      var progress = clamp((window.pageYOffset || doc.scrollTop || 0) / max, 0, 1);
+      var top = 80, bottom = vh() - SIZE - 12;
+      return top + progress * Math.max(0, bottom - top);
+    }
+
     function step() {
-      var dx = target.x - pos.x;
       var dy = target.y - pos.y;
-      var dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist < 4) {
+      if (Math.abs(dy) < 2) {
+        pos.y = target.y;
+        draw();
         raf = 0;
+        el.classList.remove('dir-up', 'dir-down');
         setState('sit');
         scheduleIdle();
         return;
       }
-      var speed = Math.min(3.4, 0.9 + dist * 0.02);
-      pos.x += (dx / dist) * speed;
-      pos.y += (dy / dist) * speed;
-      if (Math.abs(dx) > 3) el.classList.toggle('flip', dx < 0);
+      var speed = Math.min(7, 1.4 + Math.abs(dy) * 0.06);
+      pos.y += dy > 0 ? speed : -speed;
+      el.classList.toggle('dir-down', dy > 0);
+      el.classList.toggle('dir-up', dy < 0);
       draw();
       raf = requestAnimationFrame(step);
     }
 
-    function goTo(x, y) {
-      // Trail just behind/below the pointer so the kitten never hides what you're pointing at.
-      target = {
-        x: clamp(x - SIZE - 6, 4, vw() - SIZE - 4),
-        y: clamp(y + 14, 4, vh() - SIZE - 4)
-      };
+    function onScroll() {
+      target = { x: pos.x, y: scrollTargetY() };
       clearTimeout(idleTimer);
       if (!raf) {
         setState('walk');
@@ -177,17 +184,13 @@
       }
     }
 
-    window.addEventListener('mousemove', function (e) { goTo(e.clientX, e.clientY); }, { passive: true });
-    window.addEventListener('pointerdown', function (e) { goTo(e.clientX, e.clientY); }, { passive: true });
-    window.addEventListener('touchmove', function (e) {
-      var t = e.touches && e.touches[0];
-      if (t) goTo(t.clientX, t.clientY);
-    }, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('touchmove', onScroll, { passive: true });
 
     // Keep the kitten on screen after resizes.
     window.addEventListener('resize', function () {
-      pos.x = clamp(pos.x, 4, vw() - SIZE - 4);
-      pos.y = clamp(pos.y, 4, vh() - SIZE - 4);
+      pos.x = vw() - SIZE - 6;
+      pos.y = scrollTargetY();
       target = { x: pos.x, y: pos.y };
       draw();
     });

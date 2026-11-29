@@ -806,3 +806,6 @@ dialog.item-dialog::backdrop { background: rgba(60, 38, 24, 0.55); }
 .opt-note { font-size: 0.85rem; opacity: 0.8; margin: 8px 0 0; }
 .dialog-actions { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
 .dialog-actions .dialog-add { flex: 1; min-width: 160px; }
+
+.dialog-close + .dialog-body { padding-top: 52px; }
+.menu-card .card-body { padding-top: 22px; }
