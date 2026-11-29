@@ -10,10 +10,11 @@ document.addEventListener('DOMContentLoaded', function () {
   ktUpdateCartBadge();
 });
 
-// Shared cart-badge updater — runs on every page (via script.js) so the
+// Shared cart-badge updater - runs on every page (via script.js) so the
 // nav "Cart" count stays in sync no matter where the customer is on the site.
-// Cart data itself lives in localStorage under KT_CART_KEY (see cart.js).
-var KT_CART_KEY = 'kt_cart_v1';
+// Cart data lives in localStorage under KT_CART_KEY (see cart.js / menu.js).
+// v2 = cart lines are keyed by item + chosen options (dairy-free / sugar-free).
+var KT_CART_KEY = 'kt_cart_v2';
 
 function ktGetCart() {
   try {
